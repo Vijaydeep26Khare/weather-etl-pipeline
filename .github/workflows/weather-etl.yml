@@ -1,0 +1,37 @@
+name: Weather ETL
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      city:
+        description: City to fetch
+        required: true
+        default: London
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  weather-etl:
+    runs-on: ubuntu-latest
+    env:
+      CITY: ${{ inputs.city || 'London' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Run weather ETL
+        run: python -m weather_etl --city "$CITY"
+      - name: Upload weather data
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-data
+          path: data/
+          if-no-files-found: error
+          retention-days: 7
